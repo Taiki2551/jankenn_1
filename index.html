@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>にゃんわんじゃんけん！</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&display=swap');
+
+        :root {
+            --bg-color: #fef0f5;
+            --primary-color: #ff9a9e;
+            --text-color: #5c4a4f;
+            --cat-color: #ffd166;
+            --dog-color: #a0c4ff;
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 154, 158, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(160, 196, 255, 0.1) 0%, transparent 20%);
+        }
+
+        #game-container {
+            background-color: white;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            padding: 2rem;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            text-shadow: 2px 2px 0px #fff, 4px 4px 0px rgba(255, 154, 158, 0.2);
+        }
+
+        .battle-area {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 2rem;
+            min-height: 200px;
+        }
+
+        .character-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s ease;
+        }
+
+        .character-box.winner {
+            transform: scale(1.1) translateY(-10px);
+            animation: bounce 1s infinite;
+        }
+
+        .character-box.loser {
+            opacity: 0.5;
+            transform: scale(0.9);
+        }
+
+        .emoji-char {
+            font-size: 5rem;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        .name-tag {
+            background-color: var(--bg-color);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .cat-tag { border: 2px solid var(--cat-color); color: #d4a017; }
+        .dog-tag { border: 2px solid var(--dog-color); color: #5a8bc9; }
+
+        .hand-display {
+            font-size: 4rem;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .vs-text {
+            font-size: 2rem;
+            color: #ccc;
+            font-weight: bold;
+        }
+
+        .result-box {
+            font-size: 2rem;
+            font-weight: bold;
+            min-height: 60px;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            padding: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .hand-btn {
+            font-size: 2.5rem;
+            background-color: white;
+            border: 3px solid var(--primary-color);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(255, 154, 158, 0.2);
+        }
+
+        .hand-btn:hover {
+            transform: scale(1.1) translateY(-5px);
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .hand-btn:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .shaking {
+            animation: shake 0.5s infinite;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            color: #888;
+        }
+
+        /* Sparkle effect for winner */
+        .sparkle {
+            position: absolute;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: float-up 1s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes float-up {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>🐾 にゃんわんじゃんけん 🦴</h1>
+        
+        <div class="score-board">
+            <span>あなた (ねこ): <span id="player-score">0</span></span>
+            <span>あいて (いぬ): <span id="com-score">0</span></span>
+        </div>
+
+        <div class="battle-area">
+            <!-- Player (Cat) -->
+            <div class="character-box" id="player-char">
+                <div class="emoji-char">🐱</div>
+                <div class="name-tag cat-tag">あなた</div>
+                <div class="hand-display" id="player-hand">❔</div>
+            </div>
+
+            <div class="vs-text">VS</div>
+
+            <!-- Computer (Dog) -->
+            <div class="character-box" id="com-char">
+                <div class="emoji-char">🐶</div>
+                <div class="name-tag dog-tag">いぬ</div>
+                <div class="hand-display" id="com-hand">❔</div>
+            </div>
+        </div>
+
+        <div class="result-box" id="result-text">
+            ボタンをおしてね！
+        </div>
+
+        <div class="controls">
+            <button class="hand-btn" onclick="play(0)" title="グー">✊</button>
+            <button class="hand-btn" onclick="play(1)" title="チョキ">✌️</button>
+            <button class="hand-btn" onclick="play(2)" title="パー">✋</button>
+        </div>
+    </div>
+
+    <script>
+        const hands = ['✊', '✌️', '✋'];
+        let playerScore = 0;
+        let comScore = 0;
+        let isPlaying = false;
+
+        const playerHandEl = document.getElementById('player-hand');
+        const comHandEl = document.getElementById('com-hand');
+        const resultTextEl = document.getElementById('result-text');
+        const playerCharEl = document.getElementById('player-char');
+        const comCharEl = document.getElementById('com-char');
+        const playerScoreEl = document.getElementById('player-score');
+        const comScoreEl = document.getElementById('com-score');
+
+        function play(playerChoice) {
+            if (isPlaying) return;
+            isPlaying = true;
+
+            // Reset styles
+            playerCharEl.classList.remove('winner', 'loser', 'shaking');
+            comCharEl.classList.remove('winner', 'loser', 'shaking');
+            resultTextEl.style.backgroundColor = 'transparent';
+            resultTextEl.style.color = 'var(--text-color)';
+            
+            // Start shaking animation
+            playerCharEl.classList.add('shaking');
+            comCharEl.classList.add('shaking');
+            playerHandEl.textContent = '✊';
+            comHandEl.textContent = '✊';
+            resultTextEl.textContent = 'じゃん、けん...';
+
+            // Simulate thinking/shaking time
+            setTimeout(() => {
+                playerCharEl.classList.remove('shaking');
+                comCharEl.classList.remove('shaking');
+                
+                const comChoice = Math.floor(Math.random() * 3);
+                
+                playerHandEl.textContent = hands[playerChoice];
+                comHandEl.textContent = hands[comChoice];
+
+                determineWinner(playerChoice, comChoice);
+                isPlaying = false;
+            }, 800);
+        }
+
+        function determineWinner(player, com) {
+            if (player === com) {
+                // Draw
+                resultTextEl.textContent = 'あいこ！もういっかい！';
+                resultTextEl.style.backgroundColor = '#f3f4f6';
+            } else if (
+                (player === 0 && com === 1) || // Rock beats Scissors
+                (player === 1 && com === 2) || // Scissors beats Paper
+                (player === 2 && com === 0)    // Paper beats Rock
+            ) {
+                // Player Wins
+                resultTextEl.textContent = 'あなたの かち！にゃーん！🎉';
+                resultTextEl.style.backgroundColor = '#dcfce7';
+                resultTextEl.style.color = '#166534';
+                playerCharEl.classList.add('winner');
+                comCharEl.classList.add('loser');
+                playerScore++;
+                playerScoreEl.textContent = playerScore;
+                createSparkles(playerCharEl);
+            } else {
+                // Computer Wins
+                resultTextEl.textContent = 'いぬの かち！わんっ！🐶';
+                resultTextEl.style.backgroundColor = '#fee2e2';
+                resultTextEl.style.color = '#991b1b';
+                comCharEl.classList.add('winner');
+                playerCharEl.classList.add('loser');
+                comScore++;
+                comScoreEl.textContent = comScore;
+                createSparkles(comCharEl);
+            }
+        }
+
+        function createSparkles(element) {
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.getElementById('game-container').getBoundingClientRect();
+            
+            for(let i = 0; i < 5; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.textContent = '✨';
+                sparkle.className = 'sparkle';
+                
+                // Randomize position around the character
+                const x = (rect.left - containerRect.left) + (Math.random() * rect.width);
+                const y = (rect.top - containerRect.top) + (Math.random() * (rect.height / 2));
+                
+                sparkle.style.left = `${x}px`;
+                sparkle.style.top = `${y}px`;
+                // Add slight random delay
+                sparkle.style.animationDelay = `${Math.random() * 0.2}s`;
+                
+                document.getElementById('game-container').appendChild(sparkle);
+                
+                // Clean up after animation
+                setTimeout(() => {
+                    sparkle.remove();
+                }, 1000);
+            }
+        }
+    </script>
+</body>
+</html>
