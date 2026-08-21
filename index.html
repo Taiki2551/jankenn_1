@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ff9a9e">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ctext%20y%3D%27.9em%27%20font-size%3D%2790%27%3E%F0%9F%90%B1%3C%2Ftext%3E%3C%2Fsvg%3E">
     <title>にゃんわんじゃんけん！</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -189,6 +191,27 @@
             0% { transform: translateY(0) scale(0.5); opacity: 1; }
             100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
         }
+
+        .install-btn {
+            display: none; /* 条件を満たすまで隠しておく */
+            margin-top: 1.5rem;
+            padding: 12px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(255, 154, 158, 0.3);
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .install-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 154, 158, 0.4);
+        }
     </style>
 </head>
 <body>
@@ -228,6 +251,8 @@
             <button class="hand-btn" onclick="play(1)" title="チョキ">✌️</button>
             <button class="hand-btn" onclick="play(2)" title="パー">✋</button>
         </div>
+
+        <button id="install-btn" class="install-btn">📱 ホーム画面に追加して遊ぶ</button>
     </div>
 
     <script>
@@ -334,6 +359,66 @@
                 }, 1000);
             }
         }
+
+        function setupPWA() {
+            // 1. 動的にManifestを作成してheadに追加
+            const svgIcon = "data:image/svg+xml;charset=utf-8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>");
+            
+            const manifest = {
+                name: "にゃんわんじゃんけん",
+                short_name: "じゃんけん",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#fef0f5",
+                theme_color: "#ff9a9e",
+                icons: [
+                    { src: svgIcon, sizes: "192x192", type: "image/svg+xml" },
+                    { src: svgIcon, sizes: "512x512", type: "image/svg+xml" }
+                ]
+            };
+            
+            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestUrl;
+            document.head.appendChild(link);
+
+            // 2. 1ファイル構成の制約上、blob:URLからのService Worker登録はブラウザによって
+            // ブロックされるため、オフラインキャッシュ用のService Workerの登録は削除しました。
+        }
+
+        // PWA設定の初期化
+        setupPWA();
+
+        let deferredPrompt;
+        const installBtn = document.getElementById('install-btn');
+
+        // PWAのインストール要件を満たしたときに発火するイベント
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault(); // デフォルトのプロンプトをキャンセル
+            deferredPrompt = e; // イベントを保持
+            installBtn.style.display = 'block'; // インストールボタンを表示
+        });
+
+        // ボタンクリックでインストールプロンプトを表示
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('PWAのインストールが許可されました');
+                }
+                deferredPrompt = null;
+                installBtn.style.display = 'none';
+            }
+        });
+
+        // インストール完了時のイベント
+        window.addEventListener('appinstalled', () => {
+            installBtn.style.display = 'none';
+            console.log('インストールが完了しました');
+        });
     </script>
 </body>
 </html>
