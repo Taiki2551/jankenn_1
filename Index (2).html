@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ff9a9e">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ctext%20y%3D%27.9em%27%20font-size%3D%2790%27%3E%F0%9F%90%B1%3C%2Ftext%3E%3C%2Fsvg%3E">
+    <title>にゃんわんじゃんけん！</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&display=swap');
+
+        :root {
+            --bg-color: #fef0f5;
+            --primary-color: #ff9a9e;
+            --text-color: #5c4a4f;
+            --cat-color: #ffd166;
+            --dog-color: #a0c4ff;
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 154, 158, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(160, 196, 255, 0.1) 0%, transparent 20%);
+        }
+
+        #game-container {
+            background-color: white;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            padding: 2rem;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            text-shadow: 2px 2px 0px #fff, 4px 4px 0px rgba(255, 154, 158, 0.2);
+        }
+
+        .battle-area {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 2rem;
+            min-height: 200px;
+        }
+
+        .character-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s ease;
+        }
+
+        .character-box.winner {
+            transform: scale(1.1) translateY(-10px);
+            animation: bounce 1s infinite;
+        }
+
+        .character-box.loser {
+            opacity: 0.5;
+            transform: scale(0.9);
+        }
+
+        .emoji-char {
+            font-size: 5rem;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        .name-tag {
+            background-color: var(--bg-color);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .cat-tag { border: 2px solid var(--cat-color); color: #d4a017; }
+        .dog-tag { border: 2px solid var(--dog-color); color: #5a8bc9; }
+
+        .hand-display {
+            font-size: 4rem;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .vs-text {
+            font-size: 2rem;
+            color: #ccc;
+            font-weight: bold;
+        }
+
+        .result-box {
+            font-size: 2rem;
+            font-weight: bold;
+            min-height: 60px;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            padding: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .hand-btn {
+            font-size: 2.5rem;
+            background-color: white;
+            border: 3px solid var(--primary-color);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(255, 154, 158, 0.2);
+        }
+
+        .hand-btn:hover {
+            transform: scale(1.1) translateY(-5px);
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .hand-btn:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .shaking {
+            animation: shake 0.5s infinite;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            color: #888;
+        }
+
+        /* Sparkle effect for winner */
+        .sparkle {
+            position: absolute;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: float-up 1s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes float-up {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
+        }
+
+        .install-btn {
+            display: none; /* 条件を満たすまで隠しておく */
+            margin-top: 1.5rem;
+            padding: 12px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(255, 154, 158, 0.3);
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .install-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 154, 158, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>🐾 にゃんわんじゃんけん 🦴</h1>
+        
+        <div class="score-board">
+            <span>あなた (ねこ): <span id="player-score">0</span></span>
+            <span>あいて (いぬ): <span id="com-score">0</span></span>
+        </div>
+
+        <div class="battle-area">
+            <!-- Player (Cat) -->
+            <div class="character-box" id="player-char">
+                <div class="emoji-char">🐱</div>
+                <div class="name-tag cat-tag">あなた</div>
+                <div class="hand-display" id="player-hand">❔</div>
+            </div>
+
+            <div class="vs-text">VS</div>
+
+            <!-- Computer (Dog) -->
+            <div class="character-box" id="com-char">
+                <div class="emoji-char">🐶</div>
+                <div class="name-tag dog-tag">いぬ</div>
+                <div class="hand-display" id="com-hand">❔</div>
+            </div>
+        </div>
+
+        <div class="result-box" id="result-text">
+            ボタンをおしてね！
+        </div>
+
+        <div class="controls">
+            <button class="hand-btn" onclick="play(0)" title="グー">✊</button>
+            <button class="hand-btn" onclick="play(1)" title="チョキ">✌️</button>
+            <button class="hand-btn" onclick="play(2)" title="パー">✋</button>
+        </div>
+
+        <button id="install-btn" class="install-btn">📱 ホーム画面に追加して遊ぶ</button>
+    </div>
+
+    <script>
+        const hands = ['✊', '✌️', '✋'];
+        let playerScore = 0;
+        let comScore = 0;
+        let isPlaying = false;
+
+        const playerHandEl = document.getElementById('player-hand');
+        const comHandEl = document.getElementById('com-hand');
+        const resultTextEl = document.getElementById('result-text');
+        const playerCharEl = document.getElementById('player-char');
+        const comCharEl = document.getElementById('com-char');
+        const playerScoreEl = document.getElementById('player-score');
+        const comScoreEl = document.getElementById('com-score');
+
+        function play(playerChoice) {
+            if (isPlaying) return;
+            isPlaying = true;
+
+            // Reset styles
+            playerCharEl.classList.remove('winner', 'loser', 'shaking');
+            comCharEl.classList.remove('winner', 'loser', 'shaking');
+            resultTextEl.style.backgroundColor = 'transparent';
+            resultTextEl.style.color = 'var(--text-color)';
+            
+            // Start shaking animation
+            playerCharEl.classList.add('shaking');
+            comCharEl.classList.add('shaking');
+            playerHandEl.textContent = '✊';
+            comHandEl.textContent = '✊';
+            resultTextEl.textContent = 'じゃん、けん...';
+
+            // Simulate thinking/shaking time
+            setTimeout(() => {
+                playerCharEl.classList.remove('shaking');
+                comCharEl.classList.remove('shaking');
+                
+                const comChoice = Math.floor(Math.random() * 3);
+                
+                playerHandEl.textContent = hands[playerChoice];
+                comHandEl.textContent = hands[comChoice];
+
+                determineWinner(playerChoice, comChoice);
+                isPlaying = false;
+            }, 800);
+        }
+
+        function determineWinner(player, com) {
+            if (player === com) {
+                // Draw
+                resultTextEl.textContent = 'あいこ！もういっかい！';
+                resultTextEl.style.backgroundColor = '#f3f4f6';
+            } else if (
+                (player === 0 && com === 1) || // Rock beats Scissors
+                (player === 1 && com === 2) || // Scissors beats Paper
+                (player === 2 && com === 0)    // Paper beats Rock
+            ) {
+                // Player Wins
+                resultTextEl.textContent = 'あなたの かち！にゃーん！🎉';
+                resultTextEl.style.backgroundColor = '#dcfce7';
+                resultTextEl.style.color = '#166534';
+                playerCharEl.classList.add('winner');
+                comCharEl.classList.add('loser');
+                playerScore++;
+                playerScoreEl.textContent = playerScore;
+                createSparkles(playerCharEl);
+            } else {
+                // Computer Wins
+                resultTextEl.textContent = 'いぬの かち！わんっ！🐶';
+                resultTextEl.style.backgroundColor = '#fee2e2';
+                resultTextEl.style.color = '#991b1b';
+                comCharEl.classList.add('winner');
+                playerCharEl.classList.add('loser');
+                comScore++;
+                comScoreEl.textContent = comScore;
+                createSparkles(comCharEl);
+            }
+        }
+
+        function createSparkles(element) {
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.getElementById('game-container').getBoundingClientRect();
+            
+            for(let i = 0; i < 5; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.textContent = '✨';
+                sparkle.className = 'sparkle';
+                
+                // Randomize position around the character
+                const x = (rect.left - containerRect.left) + (Math.random() * rect.width);
+                const y = (rect.top - containerRect.top) + (Math.random() * (rect.height / 2));
+                
+                sparkle.style.left = `${x}px`;
+                sparkle.style.top = `${y}px`;
+                // Add slight random delay
+                sparkle.style.animationDelay = `${Math.random() * 0.2}s`;
+                
+                document.getElementById('game-container').appendChild(sparkle);
+                
+                // Clean up after animation
+                setTimeout(() => {
+                    sparkle.remove();
+                }, 1000);
+            }
+        }
+
+        function setupPWA() {
+            // 1. 動的にManifestを作成してheadに追加
+            const svgIcon = "data:image/svg+xml;charset=utf-8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>");
+            
+            const manifest = {
+                name: "にゃんわんじゃんけん",
+                short_name: "じゃんけん",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#fef0f5",
+                theme_color: "#ff9a9e",
+                icons: [
+                    { src: svgIcon, sizes: "192x192", type: "image/svg+xml" },
+                    { src: svgIcon, sizes: "512x512", type: "image/svg+xml" }
+                ]
+            };
+            
+            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestUrl;
+            document.head.appendChild(link);
+
+            // 2. 1ファイル構成の制約上、blob:URLからのService Worker登録はブラウザによって
+            // ブロックされるため、オフラインキャッシュ用のService Workerの登録は削除しました。
+        }
+
+        // PWA設定の初期化
+        setupPWA();
+
+        let deferredPrompt;
+        const installBtn = document.getElementById('install-btn');
+
+        // PWAのインストール要件を満たしたときに発火するイベント
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault(); // デフォルトのプロンプトをキャンセル
+            deferredPrompt = e; // イベントを保持
+            installBtn.style.display = 'block'; // インストールボタンを表示
+        });
+
+        // ボタンクリックでインストールプロンプトを表示
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('PWAのインストールが許可されました');
+                }
+                deferredPrompt = null;
+                installBtn.style.display = 'none';
+            }
+        });
+
+        // インストール完了時のイベント
+        window.addEventListener('appinstalled', () => {
+            installBtn.style.display = 'none';
+            console.log('インストールが完了しました');
+        });
+    </script>
+</body>
+</html>
